@@ -18,8 +18,8 @@ const HIGHLIGHTS = [
 export function AuthShell({ title, subtitle, children }: AuthShellProps) {
   return (
     <div className="flex min-h-[calc(100vh-3rem)] items-center justify-center">
-      <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm md:grid-cols-12">
-        <div className="flex flex-col justify-between bg-brand-navy p-8 text-white md:col-span-5">
+      <div className="grid w-full max-w-5xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm md:grid-cols-12">
+        <div className="flex flex-col justify-between bg-brand-navy p-8 text-white sm:p-10 md:col-span-6">
           <div>
             <Link
               href="/"
@@ -46,7 +46,7 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
           </p>
         </div>
 
-        <div className="p-6 sm:p-8 md:col-span-7">
+        <div className="p-6 sm:p-10 md:col-span-6">
           <div className="mb-6">
             <h1 className="text-xl font-extrabold text-brand-navy">{title}</h1>
             <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
