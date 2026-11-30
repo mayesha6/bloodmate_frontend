@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Mail, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { apiFetch, ApiError, buildFormDataWithJson } from "@/lib/api";
 import { BLOOD_GROUPS, DHAKA_AREAS, RADIUS_OPTIONS } from "@/lib/constants";
+import { searchLocations } from "@/lib/geocoding";
 import { useAuth } from "@/context/AuthContext";
 import {
   AiParsedRequest,
@@ -23,6 +24,7 @@ import {
   TextInput,
 } from "@/components/ui/FormPrimitives";
 import { AlertBanner } from "@/components/ui/Feedback";
+import { LocationSearchInput } from "@/components/ui/LocationSearchInput";
 
 const EXAMPLE_TEXTS = [
   "Need 2 bags of O+ urgently at Square Hospital, Panthapath today evening. Contact: 01711000114",
@@ -42,7 +44,7 @@ export default function NewBloodRequestPage() {
   const [bagsNeeded, setBagsNeeded] = useState(1);
   const [urgency, setUrgency] = useState<RequestUrgency>("URGENT");
   const [hospitalName, setHospitalName] = useState("");
-  const [areaName, setAreaName] = useState(DHAKA_AREAS[0].name);
+  const [selectedLocation, setSelectedLocation] = useState(DHAKA_AREAS[0]);
   const [radiusKm, setRadiusKm] = useState(10);
   const [contactPhone, setContactPhone] = useState("");
   const [note, setNote] = useState("");
@@ -60,11 +62,10 @@ export default function NewBloodRequestPage() {
   }, [user, contactPhone]);
 
   useEffect(() => {
-    const area = DHAKA_AREAS.find((a) => a.name === areaName) || DHAKA_AREAS[0];
     const params = new URLSearchParams({
       bloodGroup,
-      lat: String(area.lat),
-      lng: String(area.lng),
+      lat: String(selectedLocation.lat),
+      lng: String(selectedLocation.lng),
       radiusKm: String(radiusKm),
       onlyEligible: "true",
     });
@@ -72,7 +73,7 @@ export default function NewBloodRequestPage() {
     apiFetch<NearbyDonor[]>(`/user/donors/nearby?${params.toString()}`)
       .then((res) => setLiveMatchCount(res.data.length))
       .catch(() => setLiveMatchCount(null));
-  }, [bloodGroup, areaName, radiusKm]);
+  }, [bloodGroup, selectedLocation, radiusKm]);
 
   const handleExtractWithAi = async () => {
     if (rawText.trim().length < 5) {
@@ -99,7 +100,12 @@ export default function NewBloodRequestPage() {
         const matchedArea = DHAKA_AREAS.find((a) =>
           ex.areaName!.toLowerCase().includes(a.name.toLowerCase())
         );
-        if (matchedArea) setAreaName(matchedArea.name);
+        if (matchedArea) {
+          setSelectedLocation(matchedArea);
+        } else {
+          const hits = await searchLocations(ex.areaName);
+          if (hits.length > 0) setSelectedLocation(hits[0]);
+        }
       }
       if (ex.contactPhone) setContactPhone(ex.contactPhone);
       if (ex.note) setNote(ex.note);
@@ -123,15 +129,14 @@ export default function NewBloodRequestPage() {
     setSubmitting(true);
     setError(null);
     try {
-      const area = DHAKA_AREAS.find((a) => a.name === areaName) || DHAKA_AREAS[0];
       const payload = {
         bloodGroup,
         bagsNeeded: Number(bagsNeeded),
         urgency,
         hospitalName,
-        areaName: area.name,
-        lat: area.lat,
-        lng: area.lng,
+        areaName: selectedLocation.name,
+        lat: selectedLocation.lat,
+        lng: selectedLocation.lng,
         radiusKm: Number(radiusKm),
         contactPhone,
         note: note || undefined,
@@ -321,17 +326,12 @@ export default function NewBloodRequestPage() {
                 />
               </FormField>
 
-              <FormField label="Area / Neighborhood">
-                <SelectInput
-                  value={areaName}
-                  onChange={(e) => setAreaName(e.target.value)}
-                >
-                  {DHAKA_AREAS.map((a) => (
-                    <option key={a.name} value={a.name}>
-                      {a.name}
-                    </option>
-                  ))}
-                </SelectInput>
+              <FormField label="Area / City">
+                <LocationSearchInput
+                  value={selectedLocation}
+                  onChange={setSelectedLocation}
+                  placeholder="Search hospital area or city..."
+                />
               </FormField>
             </div>
 
@@ -391,7 +391,7 @@ export default function NewBloodRequestPage() {
                 I confirm these details are correct. BloodMate will notify{" "}
                 <strong>{liveMatchCount ?? "matching"}</strong> eligible{" "}
                 <strong>{bloodGroup}</strong> donors within {radiusKm} km of{" "}
-                {areaName}.
+                {selectedLocation.name}.
               </span>
             </label>
 
@@ -415,7 +415,7 @@ export default function NewBloodRequestPage() {
           </p>
           <p className="mt-1 text-sm text-slate-500">
             Eligible <strong>{bloodGroup}</strong> donors within{" "}
-            <strong>{radiusKm} km</strong> of {areaName}
+            <strong>{radiusKm} km</strong> of {selectedLocation.name}
           </p>
         </Card>
 

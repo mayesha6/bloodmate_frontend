@@ -34,6 +34,7 @@ import {
   TextInput,
 } from "@/components/ui/FormPrimitives";
 import { AlertBanner, EmptyState } from "@/components/ui/Feedback";
+import { LocationSearchInput } from "@/components/ui/LocationSearchInput";
 
 export default function ProfilePage() {
   const { user, loading: authLoading, refreshUser } = useAuth();
@@ -48,7 +49,7 @@ export default function ProfilePage() {
   const [isDonor, setIsDonor] = useState(false);
   const [isAvailable, setIsAvailable] = useState(false);
   const [bloodGroup, setBloodGroup] = useState<BloodGroup>("O+");
-  const [areaName, setAreaName] = useState(DHAKA_AREAS[0].name);
+  const [selectedLocation, setSelectedLocation] = useState(DHAKA_AREAS[0]);
   const [preferredRadiusKm, setPreferredRadiusKm] = useState(10);
   const [showNeighborhoodOnly, setShowNeighborhoodOnly] = useState(true);
   const [emailAlertsEnabled, setEmailAlertsEnabled] = useState(true);
@@ -89,7 +90,14 @@ export default function ProfilePage() {
     setIsDonor(user.isDonor);
     setIsAvailable(user.isAvailable);
     if (user.bloodGroup) setBloodGroup(user.bloodGroup);
-    if (user.areaName) setAreaName(user.areaName);
+    if (user.areaName || user.location?.coordinates?.length === 2) {
+      const coords = user.location?.coordinates;
+      setSelectedLocation({
+        name: user.areaName || DHAKA_AREAS[0].name,
+        lat: coords?.[1] ?? DHAKA_AREAS[0].lat,
+        lng: coords?.[0] ?? DHAKA_AREAS[0].lng,
+      });
+    }
     setPreferredRadiusKm(user.preferredRadiusKm || 10);
     setShowNeighborhoodOnly(user.showNeighborhoodOnly ?? true);
     setEmailAlertsEnabled(user.emailAlertsEnabled ?? true);
@@ -106,16 +114,15 @@ export default function ProfilePage() {
     setSuccess(null);
 
     try {
-      const area = DHAKA_AREAS.find((a) => a.name === areaName) || DHAKA_AREAS[0];
       const payload = {
         name,
         phone: phone || undefined,
         isDonor,
         isAvailable,
         bloodGroup,
-        areaName: area.name,
-        lat: area.lat,
-        lng: area.lng,
+        areaName: selectedLocation.name,
+        lat: selectedLocation.lat,
+        lng: selectedLocation.lng,
         preferredRadiusKm: Number(preferredRadiusKm),
         showNeighborhoodOnly,
         emailAlertsEnabled,
@@ -350,17 +357,12 @@ export default function ProfilePage() {
                   ))}
                 </SelectInput>
               </FormField>
-              <FormField label="Neighborhood">
-                <SelectInput
-                  value={areaName}
-                  onChange={(e) => setAreaName(e.target.value)}
-                >
-                  {DHAKA_AREAS.map((a) => (
-                    <option key={a.name} value={a.name}>
-                      {a.name}
-                    </option>
-                  ))}
-                </SelectInput>
+              <FormField label="Area / City">
+                <LocationSearchInput
+                  value={selectedLocation}
+                  onChange={setSelectedLocation}
+                  placeholder="Search your area or city..."
+                />
               </FormField>
               <FormField label="Alert radius">
                 <SelectInput

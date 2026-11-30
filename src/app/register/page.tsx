@@ -11,6 +11,7 @@ import { AuthShell } from "@/components/auth/AuthShell";
 import { Button } from "@/components/ui/Button";
 import { FormField, SelectInput, TextInput } from "@/components/ui/FormPrimitives";
 import { AlertBanner } from "@/components/ui/Feedback";
+import { LocationSearchInput } from "@/components/ui/LocationSearchInput";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -20,7 +21,7 @@ export default function RegisterPage() {
   const [phone, setPhone] = useState("");
   const [isDonor, setIsDonor] = useState(true);
   const [bloodGroup, setBloodGroup] = useState<BloodGroup>("O+");
-  const [areaName, setAreaName] = useState(DHAKA_AREAS[0].name);
+  const [selectedLocation, setSelectedLocation] = useState(DHAKA_AREAS[0]);
   const [avatar, setAvatar] = useState<File | null>(null);
   const [agreed, setAgreed] = useState(true);
 
@@ -38,7 +39,6 @@ export default function RegisterPage() {
     setError(null);
 
     try {
-      const area = DHAKA_AREAS.find((a) => a.name === areaName) || DHAKA_AREAS[0];
       const payload = {
         name,
         email,
@@ -47,9 +47,9 @@ export default function RegisterPage() {
         isDonor,
         isAvailable: isDonor,
         bloodGroup: isDonor ? bloodGroup : undefined,
-        areaName: area.name,
-        lat: area.lat,
-        lng: area.lng,
+        areaName: selectedLocation.name,
+        lat: selectedLocation.lat,
+        lng: selectedLocation.lng,
       };
 
       const formData = buildFormDataWithJson(payload, avatar, "picture");
@@ -149,17 +149,12 @@ export default function RegisterPage() {
                   ))}
                 </SelectInput>
               </FormField>
-              <FormField label="Neighborhood">
-                <SelectInput
-                  value={areaName}
-                  onChange={(e) => setAreaName(e.target.value)}
-                >
-                  {DHAKA_AREAS.map((a) => (
-                    <option key={a.name} value={a.name}>
-                      {a.name}
-                    </option>
-                  ))}
-                </SelectInput>
+              <FormField label="Area / City">
+                <LocationSearchInput
+                  value={selectedLocation}
+                  onChange={setSelectedLocation}
+                  placeholder="Search your area or city..."
+                />
               </FormField>
             </div>
           ) : null}

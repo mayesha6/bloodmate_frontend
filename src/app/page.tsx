@@ -5,7 +5,6 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   AlertCircle,
-  LocateFixed,
   MapPin,
   PlusCircle,
   Search,
@@ -23,6 +22,7 @@ import { Badge, BloodGroupBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, SelectInput, TextInput } from "@/components/ui/FormPrimitives";
 import { AlertBanner, EmptyState } from "@/components/ui/Feedback";
+import { LocationSearchInput } from "@/components/ui/LocationSearchInput";
 import { DonorCard } from "@/components/donors/DonorCard";
 import { ContactDonorModal } from "@/components/donors/ContactDonorModal";
 
@@ -85,17 +85,6 @@ export default function HomePage() {
     void fetchDiscoveryData();
   }, [fetchDiscoveryData]);
 
-  const handleUseBrowserLocation = () => {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition((pos) => {
-      setSelectedArea({
-        name: "Your Current Location",
-        lat: Number(pos.coords.latitude.toFixed(4)),
-        lng: Number(pos.coords.longitude.toFixed(4)),
-      });
-    });
-  };
-
   return (
     <div className="space-y-6">
       {/* Header Hero Bar */}
@@ -152,43 +141,39 @@ export default function HomePage() {
             ))}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-            <div className="relative">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
+            <div className="relative md:col-span-3">
               <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
               <TextInput
                 value={areaQuery}
                 onChange={(e) => setAreaQuery(e.target.value)}
-                placeholder="Filter by neighborhood (e.g. Dhanmondi)"
+                placeholder="Filter donors by area name..."
                 className="pl-9"
               />
             </div>
 
-            <SelectInput
-              value={selectedArea.name}
-              onChange={(e) => {
-                const found = DHAKA_AREAS.find((a) => a.name === e.target.value);
-                if (found) setSelectedArea(found);
-              }}
-            >
-              {DHAKA_AREAS.map((area) => (
-                <option key={area.name} value={area.name}>
-                  Center: {area.name}
-                </option>
-              ))}
-            </SelectInput>
+            <div className="md:col-span-5">
+              <LocationSearchInput
+                value={selectedArea}
+                onChange={setSelectedArea}
+                placeholder="Search any city or area on map..."
+              />
+            </div>
 
-            <SelectInput
-              value={radiusKm}
-              onChange={(e) => setRadiusKm(Number(e.target.value))}
-            >
-              {RADIUS_OPTIONS.map((r) => (
-                <option key={r} value={r}>
-                  Within {r} km radius
-                </option>
-              ))}
-            </SelectInput>
+            <div className="md:col-span-2">
+              <SelectInput
+                value={radiusKm}
+                onChange={(e) => setRadiusKm(Number(e.target.value))}
+              >
+                {RADIUS_OPTIONS.map((r) => (
+                  <option key={r} value={r}>
+                    Within {r} km
+                  </option>
+                ))}
+              </SelectInput>
+            </div>
 
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center md:col-span-2">
               <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
                 <input
                   type="checkbox"
@@ -198,17 +183,6 @@ export default function HomePage() {
                 />
                 Eligible only
               </label>
-
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={handleUseBrowserLocation}
-                title="Use my GPS coordinates"
-              >
-                <LocateFixed className="h-3.5 w-3.5" />
-                GPS
-              </Button>
             </div>
           </div>
         </div>
