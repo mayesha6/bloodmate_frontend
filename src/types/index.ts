@@ -76,6 +76,11 @@ export interface BloodRequestItem {
   flagReason?: string;
   notifiedCount?: number;
   acceptedDonors?: AcceptedDonorInfo[];
+  myNotification?: {
+    _id: string;
+    donorResponse: DonorResponse;
+    phoneUnlocked: boolean;
+  } | null;
   createdAt: string;
   updatedAt?: string;
 }

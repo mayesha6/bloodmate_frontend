@@ -3,11 +3,18 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { CheckCircle2, Mail, MapPin, Phone, ShieldAlert } from "lucide-react";
+import {
+  CheckCircle2,
+  HeartHandshake,
+  Mail,
+  MapPin,
+  Phone,
+  ShieldAlert,
+} from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { REVIEW_META, STATUS_META, URGENCY_META } from "@/lib/constants";
 import { useAuth } from "@/context/AuthContext";
-import { BloodRequestItem } from "@/types";
+import { BloodRequestItem, DonorResponse } from "@/types";
 import { Badge, BloodGroupBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/FormPrimitives";
@@ -21,6 +28,7 @@ export default function RequestDetailPage() {
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
   const loadDetail = useCallback(async () => {
     if (!params.id || !user) {
@@ -64,6 +72,33 @@ export default function RequestDetailPage() {
     }
   };
 
+  const handleDonorRespond = async (
+    donorResponse: Extract<DonorResponse, "ACCEPTED" | "DECLINED">
+  ) => {
+    if (!reqData?.myNotification?._id) return;
+    setUpdating(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      await apiFetch(`/notification/${reqData.myNotification._id}/respond`, {
+        method: "PATCH",
+        body: JSON.stringify({ donorResponse }),
+      });
+      setSuccess(
+        donorResponse === "ACCEPTED"
+          ? "Thank you! Seeker contact phone is now unlocked below."
+          : "Your response has been recorded."
+      );
+      await loadDetail();
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Could not submit your response"
+      );
+    } finally {
+      setUpdating(false);
+    }
+  };
+
   if (authLoading || loading) {
     return (
       <Card className="mx-auto max-w-3xl p-8 text-center text-sm text-slate-500">
@@ -77,7 +112,7 @@ export default function RequestDetailPage() {
       <Card className="mx-auto max-w-lg p-8 text-center">
         <h2 className="text-lg font-bold text-brand-navy">Sign in required</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Please sign in to view live request tracking and donor responses.
+          Please sign in to view live request tracking and respond as a donor.
         </p>
         <Link href="/login" className="mt-4 inline-block">
           <Button>Sign in</Button>
@@ -101,10 +136,12 @@ export default function RequestDetailPage() {
     typeof reqData.seekerId === "object" ? reqData.seekerId : null;
   const isOwner =
     seekerObj?._id === user._id || reqData.seekerId === user._id;
+  const myNotif = reqData.myNotification;
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <AlertBanner tone="error" message={error} />
+      <AlertBanner tone="success" message={success} />
 
       {reqData.reviewStatus === "NEEDS_REVIEW" ? (
         <AlertBanner
@@ -145,6 +182,50 @@ export default function RequestDetailPage() {
         </div>
 
         <RequestStatusStepper status={reqData.status} />
+
+        {/* Direct Donor Response Banner when arriving from email or alert */}
+        {!isOwner && myNotif ? (
+          <div className="flex flex-col justify-between gap-3 rounded-2xl border border-red-200 bg-brand-tint p-4 sm:flex-row sm:items-center">
+            <div className="flex items-start gap-2.5">
+              <HeartHandshake className="mt-0.5 h-5 w-5 shrink-0 text-brand-red" />
+              <div>
+                <p className="text-sm font-bold text-brand-navy">
+                  {myNotif.donorResponse === "PENDING"
+                    ? "Can you help with this blood request?"
+                    : `Your response: ${myNotif.donorResponse}`}
+                </p>
+                <p className="text-xs text-slate-600">
+                  {myNotif.donorResponse === "PENDING"
+                    ? "Accepting reveals the seeker's phone number and notifies them immediately."
+                    : myNotif.donorResponse === "ACCEPTED"
+                    ? "Thank you! You can call the seeker using the number below."
+                    : "You declined this request."}
+                </p>
+              </div>
+            </div>
+
+            {myNotif.donorResponse === "PENDING" ? (
+              <div className="flex shrink-0 gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  loading={updating}
+                  onClick={() => handleDonorRespond("DECLINED")}
+                >
+                  Not this time
+                </Button>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  loading={updating}
+                  onClick={() => handleDonorRespond("ACCEPTED")}
+                >
+                  I can donate
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
 
         <div className="grid grid-cols-1 gap-4 rounded-xl bg-slate-50 p-4 text-sm sm:grid-cols-2">
           <div>
