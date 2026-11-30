@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Droplet,
   LogOut,
   Menu,
   PlusCircle,
@@ -13,13 +12,20 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Button } from "@/components/ui/Button";
+
+const AUTH_ROUTES = ["/login", "/register", "/verify-otp", "/forgot-password"];
 
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, isAdmin, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  if (AUTH_ROUTES.some((route) => pathname.startsWith(route))) {
+    return null;
+  }
 
   const navLinks = [
     { href: "/", label: "Find Donors", show: true },
@@ -37,18 +43,8 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-red text-white shadow-sm">
-            <Droplet className="h-5 w-5 fill-current" />
-          </span>
-          <div className="leading-tight">
-            <span className="block text-base font-extrabold tracking-tight text-brand-navy">
-              BloodMate
-            </span>
-            <span className="block text-[11px] font-medium text-slate-500">
-              Every Drop Matters
-            </span>
-          </div>
+        <Link href="/">
+          <BrandLogo variant="dark" />
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex">
