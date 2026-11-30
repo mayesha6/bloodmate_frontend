@@ -79,7 +79,14 @@ export default function DonorMap({
     mapRef.current = map;
     layerGroupRef.current = layerGroup;
 
+    // Ensure tiles fill the entire container after layout/dynamic mount
+    const rafId = requestAnimationFrame(() => map.invalidateSize());
+    const resizeObserver = new ResizeObserver(() => map.invalidateSize());
+    resizeObserver.observe(container);
+
     return () => {
+      cancelAnimationFrame(rafId);
+      resizeObserver.disconnect();
       map.remove();
       mapRef.current = null;
       layerGroupRef.current = null;
