@@ -235,7 +235,7 @@ export default function ProfilePage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       {/* Header Summary Card */}
-      <Card className="flex flex-col justify-between gap-4 bg-brand-navy p-6 text-white sm:flex-row sm:items-center">
+      <Card className="flex flex-col justify-between gap-4 border-brand-navy bg-brand-navy p-6 text-white sm:flex-row sm:items-center">
         <div className="flex items-center gap-4">
           {user.picture ? (
             // eslint-disable-next-line @next/next/no-img-element

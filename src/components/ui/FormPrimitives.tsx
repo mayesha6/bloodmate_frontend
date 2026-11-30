@@ -8,9 +8,12 @@ export function Card({
   children: React.ReactNode;
   className?: string;
 }) {
+  const hasCustomBg = /\bbg-/.test(className);
   return (
     <div
-      className={`rounded-2xl border border-slate-200 bg-white shadow-sm ${className}`}
+      className={`rounded-2xl border border-slate-200 ${
+        hasCustomBg ? "" : "bg-white"
+      } shadow-sm ${className}`}
     >
       {children}
     </div>
