@@ -17,6 +17,7 @@ import {
   RADIUS_OPTIONS,
   URGENCY_META,
 } from "@/lib/constants";
+import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { BloodGroup, BloodRequestItem, NearbyDonor } from "@/types";
 import { Badge, BloodGroupBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -41,6 +42,7 @@ export default function HomePage() {
   const [radiusKm, setRadiusKm] = useState<number>(10);
   const [onlyEligible, setOnlyEligible] = useState<boolean>(true);
   const [areaQuery, setAreaQuery] = useState("");
+  const debouncedAreaQuery = useDebouncedValue(areaQuery, 350);
 
   const [donors, setDonors] = useState<NearbyDonor[]>([]);
   const [openRequests, setOpenRequests] = useState<BloodRequestItem[]>([]);
@@ -61,7 +63,7 @@ export default function HomePage() {
         onlyEligible: String(onlyEligible),
       });
       if (selectedGroup !== "ALL") params.set("bloodGroup", selectedGroup);
-      if (areaQuery.trim()) params.set("areaName", areaQuery.trim());
+      if (debouncedAreaQuery.trim()) params.set("areaName", debouncedAreaQuery.trim());
 
       const [donorsRes, requestsRes] = await Promise.all([
         apiFetch<NearbyDonor[]>(`/user/donors/nearby?${params.toString()}`),
@@ -79,7 +81,7 @@ export default function HomePage() {
     } finally {
       setLoading(false);
     }
-  }, [selectedArea, radiusKm, onlyEligible, selectedGroup, areaQuery]);
+  }, [selectedArea, radiusKm, onlyEligible, selectedGroup, debouncedAreaQuery]);
 
   useEffect(() => {
     void fetchDiscoveryData();

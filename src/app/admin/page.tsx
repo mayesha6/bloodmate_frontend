@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { REVIEW_META, STATUS_META } from "@/lib/constants";
+import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { useAuth } from "@/context/AuthContext";
 import {
   BloodRequestItem,
@@ -28,23 +29,27 @@ export default function AdminDashboardPage() {
   const { user, isAdmin, loading: authLoading } = useAuth();
   const [tab, setTab] = useState<"REQUESTS" | "USERS">("REQUESTS");
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 350);
 
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [requests, setRequests] = useState<BloodRequestItem[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const loadAdminData = useCallback(async () => {
     if (!isAdmin) {
-      setLoading(false);
+      setInitialLoading(false);
       return;
     }
-    setLoading(true);
+    setRefreshing(true);
     setError(null);
     try {
-      const q = search.trim() ? `&searchTerm=${encodeURIComponent(search.trim())}` : "";
+      const q = debouncedSearch.trim()
+        ? `&searchTerm=${encodeURIComponent(debouncedSearch.trim())}`
+        : "";
       const [statsRes, reqRes, usersRes] = await Promise.all([
         apiFetch<DashboardStats>("/admin/stats"),
         apiFetch<BloodRequestItem[]>(`/blood-request?limit=30${q}`),
@@ -58,9 +63,10 @@ export default function AdminDashboardPage() {
         err instanceof ApiError ? err.message : "Could not load admin dashboard"
       );
     } finally {
-      setLoading(false);
+      setInitialLoading(false);
+      setRefreshing(false);
     }
-  }, [isAdmin, search]);
+  }, [isAdmin, debouncedSearch]);
 
   useEffect(() => {
     if (!authLoading) void loadAdminData();
@@ -100,7 +106,7 @@ export default function AdminDashboardPage() {
     }
   };
 
-  if (authLoading || loading) {
+  if (authLoading || initialLoading) {
     return (
       <Card className="p-8 text-center text-sm text-slate-500">
         Loading admin dashboard...
@@ -220,8 +226,13 @@ export default function AdminDashboardPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search hospital, area, name..."
-            className="pl-9"
+            className="pl-9 pr-16"
           />
+          {refreshing ? (
+            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-medium text-slate-400">
+              Loading...
+            </span>
+          ) : null}
         </div>
       </div>
 
